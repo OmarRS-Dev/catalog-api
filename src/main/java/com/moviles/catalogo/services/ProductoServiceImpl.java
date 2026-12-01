@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import com.moviles.catalogo.dtos.ProductoRequestDTO;
 import com.moviles.catalogo.dtos.ProductoUpdateDTO;
 import com.moviles.catalogo.entities.Categoria;
+import com.moviles.catalogo.entities.EstadoVerificacion;
 import com.moviles.catalogo.entities.Negocio;
 import com.moviles.catalogo.entities.Producto;
 import com.moviles.catalogo.exceptions.ForbiddenException;
@@ -48,12 +49,17 @@ public class ProductoServiceImpl implements ProductoService {
 
     @Override
     public Optional<Producto> obtenerPorId(@NonNull Long id) {
-        return productoRepository.findById(id);
+        return productoRepository.findByIdProductoAndNegocioEstadoVerificacion(
+            id,
+            EstadoVerificacion.VERIFICADO
+        );
     }
 
     @Override
     public List<Producto> listarTodos() {
-        return productoRepository.findAllByOrderByIdProductoDesc();
+        return productoRepository.findAllByNegocioEstadoVerificacionOrderByIdProductoDesc(
+            EstadoVerificacion.VERIFICADO
+        );
     }
 
     @Override
@@ -90,12 +96,15 @@ public class ProductoServiceImpl implements ProductoService {
 
     @Override
     public List<Producto> obtenerProductosPorNegocio(@NonNull Long idNegocio) {
-        return productoRepository.findByNegocioIdNegocioOrderByIdProductoDesc(idNegocio);
+        return productoRepository.findByNegocioIdNegocioAndNegocioEstadoVerificacionOrderByIdProductoDesc(
+            idNegocio,
+            EstadoVerificacion.VERIFICADO
+        );
     }
 
     @Override
     public List<Producto> buscarProductos(String query) {
-        return productoRepository.findByNombreProductoContainingIgnoreCaseOrDescripcionProductoContainingIgnoreCase(query, query);
+        return productoRepository.buscarEnNegociosVerificados(query);
     }
 
     private Categoria obtenerCategoria(Long idCategoria) {

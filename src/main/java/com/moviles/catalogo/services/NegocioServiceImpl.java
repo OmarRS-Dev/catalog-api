@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import com.moviles.catalogo.dtos.NegocioRequestDTO;
 import com.moviles.catalogo.dtos.NegocioUpdateDTO;
 import com.moviles.catalogo.entities.Negocio;
+import com.moviles.catalogo.entities.EstadoVerificacion;
 import com.moviles.catalogo.exceptions.BusinessException;
 import com.moviles.catalogo.exceptions.ResourceNotFoundException;
 import com.moviles.catalogo.repositories.NegocioRepository;
@@ -104,5 +105,26 @@ public class NegocioServiceImpl implements NegocioService{
             return negocioOpt;
         }
         return Optional.empty();
+    }
+
+    @Override
+    public java.util.List<Negocio> obtenerNegociosPorRevisar() {
+        return negocioRepository.findByEstadoVerificacionNotOrderByIdNegocioDesc(
+            EstadoVerificacion.VERIFICADO
+        );
+    }
+
+    @Override
+    public Negocio actualizarEstadoVerificacion(
+        @NonNull Long id,
+        @NonNull EstadoVerificacion estadoVerificacion
+    ) {
+        if (estadoVerificacion == EstadoVerificacion.PENDIENTE) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "Selecciona aprobar o rechazar el negocio");
+        }
+        Negocio negocio = negocioRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Negocio no encontrado"));
+        negocio.setEstadoVerificacion(estadoVerificacion);
+        return negocioRepository.save(negocio);
     }
 }

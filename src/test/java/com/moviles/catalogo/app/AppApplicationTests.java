@@ -4,15 +4,24 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
+import com.moviles.catalogo.entities.EstadoVerificacion;
+import com.moviles.catalogo.entities.Negocio;
+import com.moviles.catalogo.entities.Producto;
+import com.moviles.catalogo.repositories.NegocioRepository;
+import com.moviles.catalogo.repositories.ProductoRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -20,6 +29,12 @@ class AppApplicationTests {
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Autowired
+	private NegocioRepository negocioRepository;
+
+	@Autowired
+	private ProductoRepository productoRepository;
 
 	@Test
 	void contextLoads() {
@@ -108,6 +123,135 @@ class AppApplicationTests {
 					}
 					"""))
 			.andExpect(status().isOk())
-			.andExpect(content().string(containsString("mapaEmbedUrl")));
+			.andExpect(content().string(containsString("mapaEmbedUrl")))
+			.andExpect(jsonPath("$.verificado").value(false));
+	}
+
+	@Test
+	void pendingBusinessCannotSignInUntilApproved() throws Exception {
+		mockMvc.perform(post("/api/negocios/guardar")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{
+					  "nombreNegocio":"Pendiente pruebas",
+					  "passwordNegocio":"secreto123",
+					  "mapaEmbedUrl":"https://www.google.com/maps/embed?pb=test"
+					}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.verificado").value(false));
+
+		mockMvc.perform(post("/api/negocios/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"nombreNegocio":"Pendiente pruebas","passwordNegocio":"secreto123"}
+					"""))
+			.andExpect(status().isForbidden())
+			.andExpect(content().string(containsString("pendiente de aprobación")));
+	}
+
+	@Test
+	void administratorCanReviewBusinessesUsingConfiguredLogin() throws Exception {
+		MvcResult loginResult = mockMvc.perform(post("/api/negocios/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"nombreNegocio":"admin-test","passwordNegocio":"clave-admin-pruebas"}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.rol").value("ADMIN"))
+			.andReturn();
+		String token = JsonPath.read(loginResult.getResponse().getContentAsString(), "$.token");
+
+		mockMvc.perform(get("/api/admin/negocios"))
+			.andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/admin/negocios")
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON));
+	}
+
+	@Test
+	void approvingBusinessEnablesSellerLogin() throws Exception {
+		MvcResult registration = mockMvc.perform(post("/api/negocios/guardar")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{
+					  "nombreNegocio":"Aprobación pruebas",
+					  "passwordNegocio":"secreto123",
+					  "mapaEmbedUrl":"https://www.google.com/maps/embed?pb=test"
+					}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.verificado").value(false))
+			.andReturn();
+		Number businessId = JsonPath.read(
+			registration.getResponse().getContentAsString(),
+			"$.idNegocio"
+		);
+		MvcResult adminLogin = mockMvc.perform(post("/api/negocios/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"nombreNegocio":"admin-test","passwordNegocio":"clave-admin-pruebas"}
+					"""))
+			.andExpect(status().isOk())
+			.andReturn();
+		String adminToken = JsonPath.read(adminLogin.getResponse().getContentAsString(), "$.token");
+
+		mockMvc.perform(put("/api/admin/negocios/{id}/verificacion", businessId)
+				.header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"estadoVerificacion":"VERIFICADO"}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.verificado").value(true));
+
+		mockMvc.perform(post("/api/negocios/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"nombreNegocio":"Aprobación pruebas","passwordNegocio":"secreto123"}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.rol").value("NEGOCIO"))
+			.andExpect(jsonPath("$.negocio.verificado").value(true));
+	}
+
+	@Test
+	void publicCatalogHidesProductsFromUnverifiedBusinesses() throws Exception {
+		Negocio pending = new Negocio();
+		pending.setNombreNegocio("Negocio oculto de prueba");
+		pending.setEstadoVerificacion(EstadoVerificacion.PENDIENTE);
+		pending = negocioRepository.save(pending);
+		Producto pendingProduct = new Producto();
+		pendingProduct.setNombreProducto("Producto no publicado de prueba");
+		pendingProduct.setNegocio(pending);
+		pendingProduct = productoRepository.save(pendingProduct);
+
+		Negocio verified = new Negocio();
+		verified.setNombreNegocio("Negocio visible de prueba");
+		verified.setEstadoVerificacion(EstadoVerificacion.VERIFICADO);
+		verified = negocioRepository.save(verified);
+		Producto verifiedProduct = new Producto();
+		verifiedProduct.setNombreProducto("Producto publicado de prueba");
+		verifiedProduct.setNegocio(verified);
+		productoRepository.save(verifiedProduct);
+
+		mockMvc.perform(get("/api/productos"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("Producto publicado de prueba")))
+			.andExpect(content().string(org.hamcrest.Matchers.not(
+				containsString("Producto no publicado de prueba")
+			)));
+		mockMvc.perform(get("/api/productos/{id}", pendingProduct.getIdProducto()))
+			.andExpect(status().isNotFound());
+		mockMvc.perform(get("/api/productos/negocio/{idNegocio}", pending.getIdNegocio()))
+			.andExpect(status().isOk())
+			.andExpect(content().string("[]"));
+		mockMvc.perform(get("/api/productos/buscar").param("query", "Producto no publicado de prueba"))
+			.andExpect(status().isOk())
+			.andExpect(content().string("[]"));
+		mockMvc.perform(get("/api/productos/buscar").param("query", "Producto publicado de prueba"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("Producto publicado de prueba")));
 	}
 }

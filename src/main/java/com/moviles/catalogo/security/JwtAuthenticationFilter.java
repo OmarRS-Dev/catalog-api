@@ -1,7 +1,7 @@
 package com.moviles.catalogo.security;
 
 import java.io.IOException;
-import java.util.Collections;
+import java.util.List;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -43,21 +43,33 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (authorization != null && authorization.startsWith("Bearer ")) {
             try {
                 Claims claims = jwtService.parseToken(authorization.substring(7));
-                long idNegocio = Long.parseLong(claims.getSubject());
-                Negocio negocio = negocioRepository.findById(idNegocio).orElse(null);
-
-                if (negocio != null) {
-                    NegocioPrincipal principal = new NegocioPrincipal(
-                        negocio.getIdNegocio(),
-                        negocio.getNombreNegocio()
-                    );
+                String role = claims.get("role", String.class);
+                if ("ADMIN".equals(role)) {
+                    AdminPrincipal principal = new AdminPrincipal(claims.getSubject());
                     UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
                             principal,
                             null,
-                            Collections.emptyList()
+                            List.of(() -> "ROLE_ADMIN")
                         );
                     SecurityContextHolder.getContext().setAuthentication(authentication);
+                } else {
+                    long idNegocio = Long.parseLong(claims.getSubject());
+                    Negocio negocio = negocioRepository.findById(idNegocio).orElse(null);
+
+                    if (negocio != null && negocio.isVerificado()) {
+                        NegocioPrincipal principal = new NegocioPrincipal(
+                            negocio.getIdNegocio(),
+                            negocio.getNombreNegocio()
+                        );
+                        UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(
+                            principal,
+                            null,
+                            List.of(() -> "ROLE_BUSINESS")
+                            );
+                        SecurityContextHolder.getContext().setAuthentication(authentication);
+                    }
                 }
             } catch (JwtException | NumberFormatException ignored) {
                 SecurityContextHolder.clearContext();

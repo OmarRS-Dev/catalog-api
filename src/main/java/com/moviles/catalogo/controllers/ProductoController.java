@@ -142,7 +142,8 @@ public class ProductoController {
                 negocio.getTelefonoNegocio(),
                 negocio.getTelefonoWhatsapp(),
                 negocio.getMapaEmbedUrl(),
-                negocio.getFotoNegocio()
+                negocio.getFotoNegocio(),
+                negocio.isVerificado()
             );
 
         return new ProductoResponseDTO(

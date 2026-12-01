@@ -6,6 +6,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 
 @Entity
 @Table(name = "Negocios")
@@ -29,6 +31,22 @@ public class Negocio {
     private String fotoNegocio;
 
     private String passwordNegocio;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20, columnDefinition = "varchar(20) default 'PENDIENTE'")
+    private EstadoVerificacion estadoVerificacion = EstadoVerificacion.PENDIENTE;
+
+    public EstadoVerificacion getEstadoVerificacion() {
+        return estadoVerificacion;
+    }
+
+    public void setEstadoVerificacion(EstadoVerificacion estadoVerificacion) {
+        this.estadoVerificacion = estadoVerificacion;
+    }
+
+    public boolean isVerificado() {
+        return estadoVerificacion == EstadoVerificacion.VERIFICADO;
+    }
 
     // Getters y Setters
     public long getIdNegocio() {

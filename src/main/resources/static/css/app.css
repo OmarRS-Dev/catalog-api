@@ -263,6 +263,65 @@ body {
   flex: 1;
 }
 
+.review-card {
+  display: grid;
+  gap: 14px;
+  height: 100%;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.review-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.review-logo {
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  border-radius: 50%;
+  background: #f3f4f2;
+  object-fit: cover;
+}
+
+.review-identity h2 {
+  margin: 0 0 5px;
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+
+.review-status {
+  display: inline-flex;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #fff3cd;
+  color: #765500;
+  font-size: .73rem;
+  font-weight: 700;
+}
+
+.review-status.is-rejected {
+  background: #f8d7da;
+  color: #842029;
+}
+
+.review-details p {
+  margin: 0 0 5px;
+  color: var(--muted);
+  font-size: .88rem;
+  overflow-wrap: anywhere;
+}
+
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
 @media (max-width: 575.98px) {
   .business-profile {
     flex-wrap: wrap;
@@ -270,6 +329,10 @@ body {
 
   .business-profile-copy {
     flex-basis: calc(100% - 76px);
+  }
+
+  .review-actions > .btn {
+    flex: 1;
   }
 }
 

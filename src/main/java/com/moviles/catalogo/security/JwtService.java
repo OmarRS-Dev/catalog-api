@@ -33,6 +33,20 @@ public class JwtService {
         return Jwts.builder()
             .subject(Long.toString(idNegocio))
             .claim("name", nombreNegocio)
+            .claim("role", "BUSINESS")
+            .issuedAt(now)
+            .expiration(expiration)
+            .signWith(signingKey)
+            .compact();
+    }
+
+    public String generateAdminToken(String username) {
+        Date now = new Date();
+        Date expiration = new Date(now.getTime() + expirationMinutes * 60_000);
+
+        return Jwts.builder()
+            .subject(username)
+            .claim("role", "ADMIN")
             .issuedAt(now)
             .expiration(expiration)
             .signWith(signingKey)

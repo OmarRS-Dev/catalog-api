@@ -3,6 +3,7 @@ const state = {
   categories: [],
   token: sessionStorage.getItem("market-token"),
   business: JSON.parse(sessionStorage.getItem("market-business") || "null"),
+  isAdmin: sessionStorage.getItem("market-admin") === "true",
   adminVisible: false
 };
 
@@ -10,11 +11,13 @@ const elements = {
   brandLogo: document.querySelector(".brand-logo"),
   grid: document.querySelector("#product-grid"),
   adminGrid: document.querySelector("#admin-grid"),
+  reviewGrid: document.querySelector("#review-grid"),
   search: document.querySelector("#search"),
   categoryFilter: document.querySelector("#category-filter"),
   resultCount: document.querySelector("#result-count"),
   catalogMessage: document.querySelector("#catalog-message"),
   adminMessage: document.querySelector("#admin-message"),
+  reviewMessage: document.querySelector("#review-message"),
   loginOpen: document.querySelector("#login-open"),
   adminOpen: document.querySelector("#admin-open"),
   logout: document.querySelector("#logout"),
@@ -56,6 +59,7 @@ const elements = {
   detailMessage: document.querySelector("#detail-message"),
   detailBack: document.querySelector("#detail-back"),
   adminSection: document.querySelector("#admin-section"),
+  reviewSection: document.querySelector("#review-section"),
   adminTitle: document.querySelector("#admin-title"),
   viewIndicator: document.querySelector("#view-indicator"),
   navSearch: document.querySelector(".nav-search")
@@ -283,22 +287,30 @@ function setCurrentView(view) {
   const isCatalog = view === "catalog";
   const isDetails = view === "details";
   const isAdmin = view === "admin";
+  const isReview = view === "review";
 
   elements.hero.classList.toggle("d-none", !isCatalog);
   elements.catalogSection.classList.toggle("d-none", !isCatalog);
   elements.detailSection.classList.toggle("d-none", !isDetails);
-  elements.adminSection.classList.toggle("d-none", !isAdmin);
+  elements.adminSection.classList.toggle("d-none", !isAdmin || state.isAdmin);
+  elements.reviewSection.classList.toggle("d-none", !isReview);
   elements.navSearch.classList.toggle("d-none", !isCatalog);
   elements.viewIndicator.textContent = isAdmin
     ? "Panel de negocio"
-    : isDetails
-      ? "Detalle del producto"
-      : "Tienda";
+    : isReview
+      ? "Revisión de negocios"
+      : isDetails
+        ? "Detalle del producto"
+        : "Tienda";
 
-  const signedIn = Boolean(state.token && state.business);
-  elements.adminOpen.textContent = isAdmin ? "← Volver a tienda" : "Mi panel";
-  elements.adminOpen.classList.toggle("nav-admin-active", isAdmin);
-  elements.adminOpen.setAttribute("aria-current", isAdmin ? "page" : "false");
+  const signedIn = Boolean(state.token && (state.business || state.isAdmin));
+  elements.adminOpen.textContent = isAdmin || isReview
+    ? "← Volver a tienda"
+    : state.isAdmin
+      ? "Revisar negocios"
+      : "Mi panel";
+  elements.adminOpen.classList.toggle("nav-admin-active", isAdmin || isReview);
+  elements.adminOpen.setAttribute("aria-current", isAdmin || isReview ? "page" : "false");
   elements.adminOpen.classList.toggle("d-none", !signedIn);
 }
 
@@ -476,13 +488,13 @@ async function loadCatalog() {
 }
 
 function updateAuthControls() {
-  const loggedIn = Boolean(state.token && state.business);
+  const loggedIn = Boolean(state.token && (state.business || state.isAdmin));
   elements.loginOpen.classList.toggle("d-none", loggedIn);
   elements.adminOpen.classList.toggle("d-none", !loggedIn);
   elements.logout.classList.toggle("d-none", !loggedIn);
-  elements.businessName.textContent = loggedIn ? state.business.nombreNegocio : "";
+  elements.businessName.textContent = state.business?.nombreNegocio || "";
   setCurrentView(state.currentView || "catalog");
-  if (loggedIn) {
+  if (state.business) {
     elements.businessProfileName.textContent = state.business.nombreNegocio;
     const logoUrl = optimizedImageUrl(state.business.fotoNegocio, "logo");
     if (logoUrl) {
@@ -520,11 +532,14 @@ async function login(nombreNegocio, passwordNegocio) {
   });
   state.token = result.token;
   state.business = result.negocio;
+  state.isAdmin = result.rol === "ADMIN";
   sessionStorage.setItem("market-token", result.token);
   sessionStorage.setItem("market-business", JSON.stringify(result.negocio));
+  sessionStorage.setItem("market-admin", String(state.isAdmin));
   updateAuthControls();
   bootstrap.Modal.getOrCreateInstance(document.querySelector("#login-modal")).hide();
-  await openAdminPanel();
+  if (state.isAdmin) await openReviewPanel();
+  else await openAdminPanel();
 }
 
 async function loadAdminProducts() {
@@ -584,13 +599,114 @@ function renderAdminProducts(products) {
 }
 
 async function openAdminPanel() {
-  if (!state.token || !state.business) return;
+  if (!state.token || (!state.isAdmin && !state.business)) return;
+  if (state.isAdmin) {
+    await openReviewPanel();
+    return;
+  }
   state.adminVisible = true;
   elements.adminTitle.textContent = state.business.nombreNegocio || "Mi negocio";
   setCurrentView("admin");
   hideMessage(elements.adminMessage);
   await loadAdminProducts();
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function openReviewPanel() {
+  if (!state.token || !state.isAdmin) return;
+  setCurrentView("review");
+  hideMessage(elements.reviewMessage);
+  await loadBusinessReviews();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function loadBusinessReviews() {
+  try {
+    const businesses = await api("/api/admin/negocios");
+    elements.reviewGrid.replaceChildren();
+    if (businesses.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "col-12";
+      empty.textContent = "No hay negocios pendientes de revisión.";
+      elements.reviewGrid.append(empty);
+      return;
+    }
+
+    businesses.forEach((business) => {
+      const column = document.createElement("div");
+      column.className = "col-12 col-lg-6";
+      const card = document.createElement("article");
+      card.className = "review-card";
+
+      const identity = document.createElement("div");
+      identity.className = "review-identity";
+      const logoUrl = optimizedImageUrl(business.fotoNegocio, "logo");
+      if (logoUrl) {
+        const logo = document.createElement("img");
+        logo.className = "review-logo";
+        logo.src = logoUrl;
+        logo.alt = `Logo de ${business.nombreNegocio}`;
+        identity.append(logo);
+      }
+
+      const titleWrap = document.createElement("div");
+      const title = document.createElement("h2");
+      title.textContent = business.nombreNegocio;
+      const status = document.createElement("span");
+      status.className = `review-status ${business.estadoVerificacion === "RECHAZADO" ? "is-rejected" : ""}`;
+      status.textContent = business.estadoVerificacion === "RECHAZADO" ? "Rechazado" : "Pendiente";
+      titleWrap.append(title, status);
+      identity.append(titleWrap);
+
+      const details = document.createElement("div");
+      details.className = "review-details";
+      [business.direccionNegocio, business.telefonoNegocio, business.telefonoWhatsapp]
+        .filter(Boolean)
+        .forEach((value) => {
+          const detail = document.createElement("p");
+          detail.textContent = value;
+          details.append(detail);
+        });
+
+      const actions = document.createElement("div");
+      actions.className = "review-actions";
+      const approve = document.createElement("button");
+      approve.className = "btn btn-primary";
+      approve.type = "button";
+      approve.textContent = "Aprobar";
+      approve.addEventListener("click", () => updateBusinessReview(business.idNegocio, "VERIFICADO"));
+      const reject = document.createElement("button");
+      reject.className = "btn btn-outline-danger";
+      reject.type = "button";
+      reject.textContent = "Rechazar";
+      reject.addEventListener("click", () => updateBusinessReview(business.idNegocio, "RECHAZADO"));
+      actions.append(approve, reject);
+
+      card.append(identity, details, actions);
+      column.append(card);
+      elements.reviewGrid.append(column);
+    });
+  } catch (error) {
+    showMessage(elements.reviewMessage, `No se pudieron cargar las solicitudes: ${error.message}`, "danger");
+  }
+}
+
+async function updateBusinessReview(idNegocio, estadoVerificacion) {
+  hideMessage(elements.reviewMessage);
+  try {
+    await api(`/api/admin/negocios/${encodeURIComponent(idNegocio)}/verificacion`, {
+      method: "PUT",
+      body: JSON.stringify({ estadoVerificacion })
+    });
+    showMessage(
+      elements.reviewMessage,
+      estadoVerificacion === "VERIFICADO" ? "Negocio aprobado." : "Negocio rechazado.",
+      "success"
+    );
+    await Promise.all([loadBusinessReviews(), loadCatalog()]);
+  } catch (error) {
+    showMessage(elements.reviewMessage, error.message, "danger");
+  }
 }
 
 function showCatalog() {
@@ -720,8 +836,10 @@ async function deleteProduct(product) {
 function logout() {
   state.token = null;
   state.business = null;
+  state.isAdmin = false;
   sessionStorage.removeItem("market-token");
   sessionStorage.removeItem("market-business");
+  sessionStorage.removeItem("market-admin");
   updateAuthControls();
   showCatalog();
 }
@@ -730,7 +848,8 @@ elements.search.addEventListener("input", renderCatalog);
 elements.categoryFilter.addEventListener("change", renderCatalog);
 document.querySelector("#search-button").addEventListener("click", renderCatalog);
 elements.adminOpen.addEventListener("click", () => {
-  if (state.currentView === "admin") showCatalog();
+  if (state.currentView === "admin" || state.currentView === "review") showCatalog();
+  else if (state.isAdmin) openReviewPanel();
   else openAdminPanel();
 });
 elements.detailBack.addEventListener("click", returnToCatalog);
@@ -798,28 +917,23 @@ elements.registerForm.addEventListener("submit", async (event) => {
     showMessage(elements.authMessage, "Agrega un enlace de inserción válido de Google Maps.", "danger");
     return;
   }
-  let accountCreated = false;
   try {
-    await api("/api/negocios/guardar", { method: "POST", body: JSON.stringify(business) });
-    accountCreated = true;
-    await login(business.nombreNegocio, business.passwordNegocio);
-    try {
-      await uploadBusinessLogo(logoFile);
-      showMessage(elements.adminMessage, "Cuenta creada y logo subido correctamente.", "success");
-    } catch (error) {
-      showMessage(
-        elements.adminMessage,
-        `La cuenta se creó, pero no se pudo subir el logo: ${error.message} Puedes intentarlo desde “Subir o cambiar logo”.`,
-        "warning"
-      );
-    }
+    const formData = new FormData();
+    formData.append("negocio", new Blob([JSON.stringify(business)], { type: "application/json" }));
+    formData.append("logo", logoFile);
+    await api("/api/negocios/guardar", { method: "POST", body: formData });
     elements.registerForm.reset();
+    elements.registerForm.classList.add("d-none");
+    elements.loginForm.classList.remove("d-none");
+    elements.authSwitchPrompt.textContent = "¿Aún no tienes cuenta?";
+    elements.authSwitch.textContent = "Registra tu negocio";
+    document.querySelector("#login-title").textContent = "Accede a tu negocio";
+    showMessage(
+      elements.authMessage,
+      "Solicitud enviada. Podrás iniciar sesión y publicar productos cuando el administrador apruebe tu negocio.",
+      "success"
+    );
   } catch (error) {
-    if (accountCreated && !state.business) {
-      bootstrap.Modal.getOrCreateInstance(document.querySelector("#login-modal")).show();
-      showMessage(elements.authMessage, "La cuenta se creó, pero no se pudo iniciar sesión. Intenta iniciar sesión con tus datos.", "warning");
-      return;
-    }
     showMessage(elements.authMessage, error.message, "danger");
   }
 });

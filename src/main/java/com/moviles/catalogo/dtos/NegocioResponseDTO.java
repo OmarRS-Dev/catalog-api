@@ -7,5 +7,6 @@ public record NegocioResponseDTO(
     String telefonoNegocio,
     String telefonoWhatsapp,
     String mapaEmbedUrl,
-    String fotoNegocio
+    String fotoNegocio,
+    boolean verificado
 ) {}

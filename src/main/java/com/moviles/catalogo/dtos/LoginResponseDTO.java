@@ -4,5 +4,6 @@ public record LoginResponseDTO(
     String token,
     String tokenType,
     long expiresInSeconds,
+    String rol,
     NegocioResponseDTO negocio
 ) {}

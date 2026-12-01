@@ -139,6 +139,18 @@
       <div id="admin-message" class="alert d-none" role="status"></div>
       <div class="row g-3" id="admin-grid"></div>
     </section>
+
+    <section class="container admin-section review-section d-none" id="review-section">
+      <div class="admin-topbar">
+        <div>
+          <span class="admin-kicker">ADMINISTRACIÓN EVOREZ</span>
+          <h1>Solicitudes de negocios</h1>
+          <p class="text-muted mb-0">Aprueba los negocios para que puedan vender en el marketplace.</p>
+        </div>
+      </div>
+      <div id="review-message" class="alert d-none" role="status"></div>
+      <div class="row g-3" id="review-grid" aria-live="polite"></div>
+    </section>
   </main>
 
   <footer class="site-footer mt-5">
@@ -162,7 +174,7 @@
           <div id="auth-message" class="alert d-none" role="alert"></div>
           <form id="login-form" class="auth-form">
             <div class="mb-3">
-              <label for="login-name" class="form-label">Nombre del negocio</label>
+              <label for="login-name" class="form-label">Negocio o usuario administrador</label>
               <input id="login-name" class="form-control" autocomplete="username" required>
             </div>
             <div class="mb-3">
