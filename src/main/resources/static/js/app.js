@@ -4,7 +4,11 @@ const state = {
   token: sessionStorage.getItem("market-token"),
   business: JSON.parse(sessionStorage.getItem("market-business") || "null"),
   isAdmin: sessionStorage.getItem("market-admin") === "true",
-  adminVisible: false
+  adminVisible: false,
+  category: "",
+  sort: "",
+  page: 1,
+  pageSize: 12
 };
 
 const elements = {
@@ -13,7 +17,10 @@ const elements = {
   adminGrid: document.querySelector("#admin-grid"),
   reviewGrid: document.querySelector("#review-grid"),
   search: document.querySelector("#search"),
-  categoryFilter: document.querySelector("#category-filter"),
+  categoryChips: document.querySelector("#category-chips"),
+  sort: document.querySelector("#sort"),
+  pagination: document.querySelector("#pagination"),
+  catalogTitle: document.querySelector("#catalog-title"),
   resultCount: document.querySelector("#result-count"),
   catalogMessage: document.querySelector("#catalog-message"),
   adminMessage: document.querySelector("#admin-message"),
@@ -36,7 +43,6 @@ const elements = {
   productCategory: document.querySelector("#product-category"),
   categoryProductHelp: document.querySelector("#no-categories-help"),
   businessLogo: document.querySelector("#business-logo"),
-  businessProfileName: document.querySelector("#business-profile-name"),
   businessLogoFile: document.querySelector("#business-logo-file"),
   registerLogo: document.querySelector("#register-logo"),
   detailLocation: document.querySelector("#detail-location"),
@@ -249,18 +255,39 @@ function formatPrice(price) {
   }).format(Number(price) || 0);
 }
 
+function emptyState(text) {
+  const column = document.createElement("div");
+  column.className = "col-12";
+  const box = document.createElement("div");
+  box.className = "empty-state";
+  box.textContent = text;
+  column.append(box);
+  return column;
+}
+
 function makeProductCard(product) {
   const column = document.createElement("div");
-  column.className = "col-6 col-lg-3";
+  column.className = "col-6 col-md-4 col-xl-3";
   const card = document.createElement("article");
   card.className = "product-card";
   card.append(makeProductImage(product, "product-image-wrap"));
 
   const content = document.createElement("div");
   content.className = "product-content";
+  const category = document.createElement("span");
+  category.className = "product-category";
+  category.textContent = product.categoria?.nombreCategoria || "";
   const name = document.createElement("h3");
   name.className = "product-name";
-  name.textContent = product.nombreProducto || "Sin nombre";
+  const link = document.createElement("a");
+  link.className = "product-link stretched-link";
+  link.href = `#producto-${encodeURIComponent(product.idProducto)}`;
+  link.textContent = product.nombreProducto || "Sin nombre";
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    openProductDetails(product);
+  });
+  name.append(link);
   const price = document.createElement("span");
   price.className = "product-price";
   price.textContent = formatPrice(product.precioProducto);
@@ -268,15 +295,7 @@ function makeProductCard(product) {
   business.className = "product-business";
   business.textContent = product.negocio?.nombreNegocio || "";
   business.title = business.textContent;
-  const category = document.createElement("div");
-  category.className = "product-category";
-  category.textContent = product.categoria?.nombreCategoria || "";
-  const more = document.createElement("button");
-  more.className = "product-more";
-  more.type = "button";
-  more.textContent = "Ver más →";
-  more.addEventListener("click", () => openProductDetails(product));
-  content.append(name, price, business, category, more);
+  content.append(category, name, price, business);
   card.append(content);
   column.append(card);
   return column;
@@ -438,22 +457,102 @@ function openProductDetails(product, addHistoryEntry = true) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+function pageRange(current, total) {
+  const pages = [...new Set([1, total, current - 1, current, current + 1])]
+    .filter((page) => page >= 1 && page <= total)
+    .sort((a, b) => a - b);
+  const result = [];
+  pages.forEach((page, index) => {
+    if (index && page - pages[index - 1] > 1) result.push("…");
+    result.push(page);
+  });
+  return result;
+}
+
+function renderPagination(totalPages) {
+  elements.pagination.replaceChildren();
+  if (totalPages <= 1) return;
+
+  const addItem = (label, { page = null, active = false, disabled = false, aria = "" } = {}) => {
+    const item = document.createElement("li");
+    item.className = `page-item${active ? " active" : ""}${disabled ? " disabled" : ""}`;
+    const control = document.createElement(page === null ? "span" : "button");
+    control.className = "page-link";
+    control.textContent = label;
+    if (aria) control.setAttribute("aria-label", aria);
+    if (active) control.setAttribute("aria-current", "page");
+    if (page !== null) {
+      control.type = "button";
+      control.disabled = disabled;
+      control.addEventListener("click", () => {
+        state.page = page;
+        renderCatalog();
+        elements.catalogSection.scrollIntoView({ behavior: "smooth" });
+      });
+    }
+    item.append(control);
+    elements.pagination.append(item);
+  };
+
+  addItem("‹", { page: state.page - 1, disabled: state.page === 1, aria: "Página anterior" });
+  pageRange(state.page, totalPages).forEach((page) => {
+    if (page === "…") addItem("…", { disabled: true });
+    else addItem(String(page), { page, active: page === state.page, aria: `Página ${page}` });
+  });
+  addItem("›", { page: state.page + 1, disabled: state.page === totalPages, aria: "Página siguiente" });
+}
+
+function renderCategoryChips() {
+  const makeChip = (id, label) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = `chip${state.category === id ? " is-active" : ""}`;
+    chip.textContent = label;
+    chip.setAttribute("aria-pressed", String(state.category === id));
+    chip.addEventListener("click", () => {
+      state.category = id;
+      state.page = 1;
+      renderCategoryChips();
+      renderCatalog();
+    });
+    return chip;
+  };
+  elements.categoryChips.replaceChildren(
+    makeChip("", "Todas"),
+    ...state.categories.map((category) => makeChip(String(category.idCategoria), category.nombreCategoria))
+  );
+}
+
 function renderCatalog() {
   const query = elements.search.value.trim().toLocaleLowerCase();
-  const categoryId = elements.categoryFilter.value;
   const filtered = state.products.filter((product) => {
     const text = `${product.nombreProducto || ""} ${product.descripcionProducto || ""} ${product.negocio?.nombreNegocio || ""}`.toLocaleLowerCase();
     const matchesText = !query || text.includes(query);
-    const matchesCategory = !categoryId || String(product.categoria?.idCategoria) === categoryId;
+    const matchesCategory = !state.category || String(product.categoria?.idCategoria) === state.category;
     return matchesText && matchesCategory;
   });
 
-  elements.grid.replaceChildren(...filtered.map(makeProductCard));
+  const sorters = {
+    "price-asc": (a, b) => Number(a.precioProducto) - Number(b.precioProducto),
+    "price-desc": (a, b) => Number(b.precioProducto) - Number(a.precioProducto),
+    name: (a, b) => (a.nombreProducto || "").localeCompare(b.nombreProducto || "", "es")
+  };
+  if (sorters[state.sort]) filtered.sort(sorters[state.sort]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+  state.page = Math.min(state.page, totalPages);
+  const start = (state.page - 1) * state.pageSize;
+  elements.grid.replaceChildren(...filtered.slice(start, start + state.pageSize).map(makeProductCard));
+  renderPagination(totalPages);
+
+  elements.catalogTitle.textContent = state.categories.find(
+    (category) => String(category.idCategoria) === state.category
+  )?.nombreCategoria || "Todos los productos";
   elements.resultCount.textContent = `${filtered.length} ${filtered.length === 1 ? "producto" : "productos"}`;
   if (state.products.length === 0) {
-    showMessage(elements.catalogMessage, "No hay productos todavía.", "light");
+    showMessage(elements.catalogMessage, "Aún no hay productos publicados.", "light");
   } else if (filtered.length === 0) {
-    showMessage(elements.catalogMessage, "No hay resultados.", "light");
+    showMessage(elements.catalogMessage, "No encontramos resultados. Prueba con otra búsqueda o categoría.", "light");
   } else {
     hideMessage(elements.catalogMessage);
   }
@@ -475,9 +574,9 @@ async function loadCatalog() {
       api("/api/productos"),
       api("/api/categorias")
     ]);
-    state.products = products;
-    state.categories = categories;
-    populateCategorySelect(elements.categoryFilter, true);
+    state.products = Array.isArray(products) ? products : products?.content || [];
+    state.categories = Array.isArray(categories) ? categories : categories?.content || [];
+    renderCategoryChips();
     populateCategorySelect(elements.productCategory, false);
     elements.categoryProductHelp.classList.toggle("d-none", categories.length > 0);
     elements.productCategory.disabled = categories.length === 0;
@@ -492,10 +591,10 @@ function updateAuthControls() {
   elements.loginOpen.classList.toggle("d-none", loggedIn);
   elements.adminOpen.classList.toggle("d-none", !loggedIn);
   elements.logout.classList.toggle("d-none", !loggedIn);
+  document.querySelector("#footer-business").classList.toggle("d-none", loggedIn);
   elements.businessName.textContent = state.business?.nombreNegocio || "";
   setCurrentView(state.currentView || "catalog");
   if (state.business) {
-    elements.businessProfileName.textContent = state.business.nombreNegocio;
     const logoUrl = optimizedImageUrl(state.business.fotoNegocio, "logo");
     if (logoUrl) {
       elements.businessLogo.src = logoUrl;
@@ -554,11 +653,9 @@ async function loadAdminProducts() {
 
 function renderAdminProducts(products) {
   elements.adminGrid.replaceChildren();
+  document.querySelector("#admin-count").textContent = products.length;
   if (products.length === 0) {
-    const empty = document.createElement("div");
-    empty.className = "col-12";
-    empty.textContent = "Todavía no has agregado productos. Usa “Agregar producto” para publicar el primero.";
-    elements.adminGrid.append(empty);
+    elements.adminGrid.append(emptyState("Todavía no has agregado productos. Usa “Agregar producto” para publicar el primero."));
     return;
   }
 
@@ -624,11 +721,9 @@ async function loadBusinessReviews() {
   try {
     const businesses = await api("/api/admin/negocios");
     elements.reviewGrid.replaceChildren();
+    document.querySelector("#review-count").textContent = businesses.length;
     if (businesses.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "col-12";
-      empty.textContent = "No hay negocios pendientes de revisión.";
-      elements.reviewGrid.append(empty);
+      elements.reviewGrid.append(emptyState("No hay negocios pendientes de revisión."));
       return;
     }
 
@@ -844,9 +939,30 @@ function logout() {
   showCatalog();
 }
 
-elements.search.addEventListener("input", renderCatalog);
-elements.categoryFilter.addEventListener("change", renderCatalog);
-document.querySelector("#search-button").addEventListener("click", renderCatalog);
+let searchTimer;
+elements.search.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    state.page = 1;
+    renderCatalog();
+  }, 200);
+});
+elements.sort.addEventListener("change", () => {
+  state.sort = elements.sort.value;
+  state.page = 1;
+  renderCatalog();
+});
+document.querySelector("#search-button").addEventListener("click", () => {
+  state.page = 1;
+  renderCatalog();
+});
+document.querySelector("#new-product").addEventListener("click", () => openProductForm());
+document.querySelector("#footer-catalog").addEventListener("click", showCatalog);
+document.querySelector("#footer-register").addEventListener("click", () => {
+  if (!elements.loginForm.classList.contains("d-none")) elements.authSwitch.click();
+  bootstrap.Modal.getOrCreateInstance(document.querySelector("#login-modal")).show();
+});
+document.querySelector("#footer-year").textContent = new Date().getFullYear();
 elements.adminOpen.addEventListener("click", () => {
   if (state.currentView === "admin" || state.currentView === "review") showCatalog();
   else if (state.isAdmin) openReviewPanel();
