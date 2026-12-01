@@ -7,6 +7,7 @@ const state = {
 };
 
 const elements = {
+  brandLogo: document.querySelector(".brand-logo"),
   grid: document.querySelector("#product-grid"),
   adminGrid: document.querySelector("#admin-grid"),
   search: document.querySelector("#search"),
@@ -34,8 +35,35 @@ const elements = {
   businessLogo: document.querySelector("#business-logo"),
   businessProfileName: document.querySelector("#business-profile-name"),
   businessLogoFile: document.querySelector("#business-logo-file"),
-  registerLogo: document.querySelector("#register-logo")
+  registerLogo: document.querySelector("#register-logo"),
+  detailLocation: document.querySelector("#detail-location"),
+  businessMap: document.querySelector("#business-map"),
+  mapUnavailable: document.querySelector("#map-unavailable"),
+  mapsDirections: document.querySelector("#maps-directions"),
+  businessContactForm: document.querySelector("#business-contact-form"),
+  businessContactMessage: document.querySelector("#business-contact-message"),
+  businessAddress: document.querySelector("#business-address"),
+  businessMapUrl: document.querySelector("#business-map-url"),
+  businessPhone: document.querySelector("#business-phone"),
+  businessWhatsapp: document.querySelector("#business-whatsapp"),
+  registerPhone: document.querySelector("#register-phone"),
+  registerWhatsapp: document.querySelector("#register-whatsapp"),
+  registerMapUrl: document.querySelector("#register-map-url"),
+  hero: document.querySelector(".hero"),
+  catalogSection: document.querySelector("#catalog-section"),
+  detailSection: document.querySelector("#product-detail-section"),
+  detailContent: document.querySelector("#product-detail"),
+  detailMessage: document.querySelector("#detail-message"),
+  detailBack: document.querySelector("#detail-back"),
+  adminSection: document.querySelector("#admin-section"),
+  adminTitle: document.querySelector("#admin-title"),
+  viewIndicator: document.querySelector("#view-indicator"),
+  navSearch: document.querySelector(".nav-search")
 };
+
+elements.brandLogo.addEventListener("error", () => {
+  elements.brandLogo.src = "/images/evorez-logo.svg";
+}, { once: true });
 
 function showMessage(element, message, type = "info") {
   element.textContent = message;
@@ -114,6 +142,72 @@ function validateImageFile(file) {
   return null;
 }
 
+function validMapsEmbedUrl(value) {
+  try {
+    const rawValue = value?.trim() || "";
+    let embedUrl = rawValue;
+    if (/<iframe[\s>]/i.test(rawValue)) {
+      const parsedDocument = new DOMParser().parseFromString(rawValue, "text/html");
+      embedUrl = parsedDocument.querySelector("iframe")?.getAttribute("src") || "";
+    }
+
+    const url = new URL(embedUrl);
+    const isGoogleEmbed =
+      url.protocol === "https:"
+      && (
+        (url.hostname === "www.google.com" && url.pathname === "/maps/embed")
+        || (
+          url.hostname === "maps.google.com"
+          && url.pathname === "/maps"
+          && url.searchParams.get("output") === "embed"
+        )
+      );
+    return isGoogleEmbed ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function mapsDirectionsUrl(business) {
+  const embedUrl = validMapsEmbedUrl(business?.mapaEmbedUrl);
+  let destination = "";
+
+  if (embedUrl) {
+    const coordinates = embedUrl.match(/!2d(-?\d+(?:\.\d+)?)!3d(-?\d+(?:\.\d+)?)/);
+    if (coordinates) {
+      destination = `${coordinates[2]},${coordinates[1]}`;
+    } else {
+      const place = embedUrl.match(/!2s([^!]+)/);
+      if (place) {
+        try {
+          destination = decodeURIComponent(place[1].replace(/\+/g, " "));
+        } catch {
+          destination = place[1];
+        }
+      }
+    }
+  }
+
+  destination ||= business?.direccionNegocio?.trim() || "";
+  if (!destination) return null;
+
+  const query = new URLSearchParams({
+    api: "1",
+    destination
+  });
+  return `https://www.google.com/maps/dir/?${query.toString()}`;
+}
+
+function normalizedPhone(value) {
+  const phone = value?.trim().replace(/[^\d+]/g, "") || "";
+  return /^\+?\d{6,15}$/.test(phone) ? phone : null;
+}
+
+function whatsappDigits(value) {
+  const digits = value?.replace(/\D/g, "") || "";
+  return /^\d{6,15}$/.test(digits) ? digits : null;
+}
+
 function makeProductImage(product, className) {
   const wrapper = document.createElement("div");
   wrapper.className = className;
@@ -127,7 +221,9 @@ function makeProductImage(product, className) {
   }
 
   const image = document.createElement("img");
-  image.className = className === "product-image-wrap" ? "product-image" : "admin-thumb";
+  image.className = ["product-image-wrap", "detail-image-wrap"].includes(className)
+    ? "product-image"
+    : "admin-thumb";
   image.src = url;
   image.alt = product.nombreProducto || "Producto";
   image.loading = "lazy";
@@ -158,17 +254,9 @@ function makeProductCard(product) {
 
   const content = document.createElement("div");
   content.className = "product-content";
-  const category = document.createElement("div");
-  category.className = "product-category";
-  category.textContent = product.categoria?.nombreCategoria || "Producto";
   const name = document.createElement("h3");
   name.className = "product-name";
   name.textContent = product.nombreProducto || "Sin nombre";
-  const description = document.createElement("p");
-  description.className = "product-description mb-0";
-  description.textContent = product.descripcionProducto || "Pregunta en el negocio para conocer más.";
-  const meta = document.createElement("div");
-  meta.className = "product-meta";
   const price = document.createElement("span");
   price.className = "product-price";
   price.textContent = formatPrice(product.precioProducto);
@@ -176,11 +264,166 @@ function makeProductCard(product) {
   business.className = "product-business";
   business.textContent = product.negocio?.nombreNegocio || "";
   business.title = business.textContent;
-  meta.append(price, business);
-  content.append(category, name, description, meta);
+  const category = document.createElement("div");
+  category.className = "product-category";
+  category.textContent = product.categoria?.nombreCategoria || "";
+  const more = document.createElement("button");
+  more.className = "product-more";
+  more.type = "button";
+  more.textContent = "Ver más →";
+  more.addEventListener("click", () => openProductDetails(product));
+  content.append(name, price, business, category, more);
   card.append(content);
   column.append(card);
   return column;
+}
+
+function setCurrentView(view) {
+  state.currentView = view;
+  const isCatalog = view === "catalog";
+  const isDetails = view === "details";
+  const isAdmin = view === "admin";
+
+  elements.hero.classList.toggle("d-none", !isCatalog);
+  elements.catalogSection.classList.toggle("d-none", !isCatalog);
+  elements.detailSection.classList.toggle("d-none", !isDetails);
+  elements.adminSection.classList.toggle("d-none", !isAdmin);
+  elements.navSearch.classList.toggle("d-none", !isCatalog);
+  elements.viewIndicator.textContent = isAdmin
+    ? "Panel de negocio"
+    : isDetails
+      ? "Detalle del producto"
+      : "Tienda";
+
+  const signedIn = Boolean(state.token && state.business);
+  elements.adminOpen.textContent = isAdmin ? "← Volver a tienda" : "Mi panel";
+  elements.adminOpen.classList.toggle("nav-admin-active", isAdmin);
+  elements.adminOpen.setAttribute("aria-current", isAdmin ? "page" : "false");
+  elements.adminOpen.classList.toggle("d-none", !signedIn);
+}
+
+function openProductDetails(product, addHistoryEntry = true) {
+  if (addHistoryEntry) {
+    history.pushState(
+      { view: "details", productId: product.idProducto },
+      "",
+      `#producto-${encodeURIComponent(product.idProducto)}`
+    );
+  }
+  hideMessage(elements.detailMessage);
+  elements.detailContent.replaceChildren();
+
+  const imagePanel = document.createElement("div");
+  imagePanel.className = "detail-image-panel";
+  imagePanel.append(makeProductImage(product, "detail-image-wrap"));
+
+  const infoPanel = document.createElement("div");
+  infoPanel.className = "detail-info";
+  const category = document.createElement("span");
+  category.className = "detail-category";
+  category.textContent = product.categoria?.nombreCategoria || "Producto";
+  const title = document.createElement("h1");
+  title.className = "detail-title";
+  title.textContent = product.nombreProducto || "Producto";
+  const price = document.createElement("p");
+  price.className = "detail-price";
+  price.textContent = formatPrice(product.precioProducto);
+
+  const descriptionHeading = document.createElement("h2");
+  descriptionHeading.className = "detail-subheading";
+  descriptionHeading.textContent = "Descripción";
+  const description = document.createElement("p");
+  description.className = "detail-description";
+  description.textContent = product.descripcionProducto || "El negocio no agregó una descripción.";
+
+  const business = product.negocio;
+  const sellerCard = document.createElement("section");
+  sellerCard.className = "seller-card";
+  const sellerHeader = document.createElement("h2");
+  sellerHeader.className = "detail-subheading";
+  sellerHeader.textContent = "Vendido por";
+  const sellerIdentity = document.createElement("div");
+  sellerIdentity.className = "seller-identity";
+  const logoUrl = optimizedImageUrl(business?.fotoNegocio, "logo");
+  if (logoUrl) {
+    const logo = document.createElement("img");
+    logo.className = "seller-logo";
+    logo.src = logoUrl;
+    logo.alt = `Logo de ${business.nombreNegocio}`;
+    logo.loading = "lazy";
+    logo.decoding = "async";
+    sellerIdentity.append(logo);
+  }
+  const sellerName = document.createElement("strong");
+  sellerName.className = "seller-name";
+  sellerName.textContent = business?.nombreNegocio || "Negocio";
+  sellerIdentity.append(sellerName);
+  sellerCard.append(sellerHeader, sellerIdentity);
+
+  if (business?.direccionNegocio) {
+    const address = document.createElement("p");
+    address.className = "seller-detail";
+    address.textContent = `Dirección: ${business.direccionNegocio}`;
+    sellerCard.append(address);
+  }
+  if (business?.telefonoNegocio) {
+    const phone = document.createElement("p");
+    phone.className = "seller-detail";
+    phone.textContent = `Teléfono: ${business.telefonoNegocio}`;
+    sellerCard.append(phone);
+  }
+
+  const contactActions = document.createElement("div");
+  contactActions.className = "seller-actions";
+  const callPhone = normalizedPhone(business?.telefonoNegocio);
+  if (callPhone) {
+    const callLink = document.createElement("a");
+    callLink.className = "btn btn-outline-dark";
+    callLink.href = `tel:${callPhone}`;
+    callLink.textContent = "Llamar";
+    contactActions.append(callLink);
+  }
+  const whatsapp = whatsappDigits(business?.telefonoWhatsapp);
+  if (whatsapp) {
+    const whatsappLink = document.createElement("a");
+    whatsappLink.className = "btn btn-whatsapp";
+    const message = `Hola, me interesa el producto "${product.nombreProducto || "publicado en EvorEZ"}". ¿Me podrías dar más información?`;
+    whatsappLink.href = `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`;
+    whatsappLink.target = "_blank";
+    whatsappLink.rel = "noopener noreferrer";
+    whatsappLink.textContent = "WhatsApp";
+    contactActions.append(whatsappLink);
+  }
+  if (contactActions.childElementCount > 0) sellerCard.append(contactActions);
+
+  infoPanel.append(category, title, price, descriptionHeading, description, sellerCard);
+  elements.detailContent.append(imagePanel, infoPanel);
+  const directionsUrl = mapsDirectionsUrl(business);
+  if (directionsUrl) {
+    elements.mapsDirections.href = directionsUrl;
+    elements.mapsDirections.classList.remove("d-none");
+  } else {
+    elements.mapsDirections.removeAttribute("href");
+    elements.mapsDirections.classList.add("d-none");
+  }
+  const embeddedMap = validMapsEmbedUrl(business?.mapaEmbedUrl);
+  const fallbackAddress = business?.direccionNegocio?.trim();
+  if (embeddedMap) {
+    elements.businessMap.src = embeddedMap;
+    elements.businessMap.classList.remove("d-none");
+    elements.mapUnavailable.classList.add("d-none");
+  } else if (fallbackAddress) {
+    elements.businessMap.src = `https://www.google.com/maps?q=${encodeURIComponent(fallbackAddress)}&output=embed`;
+    elements.businessMap.classList.remove("d-none");
+    elements.mapUnavailable.classList.add("d-none");
+  } else {
+    elements.businessMap.removeAttribute("src");
+    elements.businessMap.classList.add("d-none");
+    elements.mapUnavailable.classList.remove("d-none");
+  }
+  elements.detailLocation.classList.remove("d-none");
+  setCurrentView("details");
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function renderCatalog() {
@@ -196,9 +439,9 @@ function renderCatalog() {
   elements.grid.replaceChildren(...filtered.map(makeProductCard));
   elements.resultCount.textContent = `${filtered.length} ${filtered.length === 1 ? "producto" : "productos"}`;
   if (state.products.length === 0) {
-    showMessage(elements.catalogMessage, "Aún no hay productos publicados. Vuelve pronto para descubrir nuevos negocios.", "light");
+    showMessage(elements.catalogMessage, "No hay productos todavía.", "light");
   } else if (filtered.length === 0) {
-    showMessage(elements.catalogMessage, "No encontramos productos con esos filtros. Prueba otra búsqueda.", "light");
+    showMessage(elements.catalogMessage, "No hay resultados.", "light");
   } else {
     hideMessage(elements.catalogMessage);
   }
@@ -238,6 +481,7 @@ function updateAuthControls() {
   elements.adminOpen.classList.toggle("d-none", !loggedIn);
   elements.logout.classList.toggle("d-none", !loggedIn);
   elements.businessName.textContent = loggedIn ? state.business.nombreNegocio : "";
+  setCurrentView(state.currentView || "catalog");
   if (loggedIn) {
     elements.businessProfileName.textContent = state.business.nombreNegocio;
     const logoUrl = optimizedImageUrl(state.business.fotoNegocio, "logo");
@@ -246,6 +490,10 @@ function updateAuthControls() {
     } else {
       elements.businessLogo.removeAttribute("src");
     }
+    elements.businessAddress.value = state.business.direccionNegocio || "";
+    elements.businessMapUrl.value = state.business.mapaEmbedUrl || "";
+    elements.businessPhone.value = state.business.telefonoNegocio || "";
+    elements.businessWhatsapp.value = state.business.telefonoWhatsapp || "";
   }
   if (!loggedIn) {
     elements.adminOpen.classList.add("d-none");
@@ -338,24 +586,28 @@ function renderAdminProducts(products) {
 async function openAdminPanel() {
   if (!state.token || !state.business) return;
   state.adminVisible = true;
-  document.querySelector("#admin-section").classList.remove("d-none");
-  document.querySelector("#catalog-section").classList.add("d-none");
-  document.querySelector(".hero").classList.add("d-none");
-  elements.adminOpen.classList.add("btn-primary");
-  elements.adminOpen.classList.remove("btn-dark");
+  elements.adminTitle.textContent = state.business.nombreNegocio || "Mi negocio";
+  setCurrentView("admin");
   hideMessage(elements.adminMessage);
   await loadAdminProducts();
-  document.querySelector("#admin-section").scrollIntoView({ behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function showCatalog() {
   state.adminVisible = false;
-  document.querySelector("#admin-section").classList.add("d-none");
-  document.querySelector("#catalog-section").classList.remove("d-none");
-  document.querySelector(".hero").classList.remove("d-none");
-  elements.adminOpen.classList.remove("btn-primary");
-  elements.adminOpen.classList.add("btn-dark");
+  setCurrentView("catalog");
+  if (location.hash.startsWith("#producto-")) {
+    history.replaceState({ view: "catalog" }, "", `${location.pathname}${location.search}`);
+  }
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function returnToCatalog() {
+  if (history.state?.view === "details") {
+    history.back();
+  } else {
+    showCatalog();
+  }
 }
 
 function openProductForm(product = null) {
@@ -478,8 +730,23 @@ elements.search.addEventListener("input", renderCatalog);
 elements.categoryFilter.addEventListener("change", renderCatalog);
 document.querySelector("#search-button").addEventListener("click", renderCatalog);
 elements.adminOpen.addEventListener("click", () => {
-  if (state.adminVisible) showCatalog();
+  if (state.currentView === "admin") showCatalog();
   else openAdminPanel();
+});
+elements.detailBack.addEventListener("click", returnToCatalog);
+window.addEventListener("popstate", (event) => {
+  const productId = event.state?.productId
+    || location.hash.match(/^#producto-(.+)$/)?.[1];
+  if (productId) {
+    const product = state.products.find(
+      (item) => String(item.idProducto) === decodeURIComponent(productId)
+    );
+    if (product) {
+      openProductDetails(product, false);
+      return;
+    }
+  }
+  if (state.currentView === "details") showCatalog();
 });
 elements.logout.addEventListener("click", logout);
 elements.productForm.addEventListener("submit", saveProduct);
@@ -521,10 +788,16 @@ elements.registerForm.addEventListener("submit", async (event) => {
   const business = {
     nombreNegocio: document.querySelector("#register-name").value.trim(),
     direccionNegocio: document.querySelector("#register-address").value.trim(),
-    telefonoNegocio: document.querySelector("#register-phone").value.trim(),
+    telefonoNegocio: elements.registerPhone.value.trim(),
+    telefonoWhatsapp: elements.registerWhatsapp.value.trim(),
+    mapaEmbedUrl: validMapsEmbedUrl(elements.registerMapUrl.value),
     fotoNegocio: null,
     passwordNegocio: document.querySelector("#register-password").value
   };
+  if (!business.mapaEmbedUrl) {
+    showMessage(elements.authMessage, "Agrega un enlace de inserción válido de Google Maps.", "danger");
+    return;
+  }
   let accountCreated = false;
   try {
     await api("/api/negocios/guardar", { method: "POST", body: JSON.stringify(business) });
@@ -548,6 +821,48 @@ elements.registerForm.addEventListener("submit", async (event) => {
       return;
     }
     showMessage(elements.authMessage, error.message, "danger");
+  }
+});
+
+elements.businessContactForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  hideMessage(elements.businessContactMessage);
+  const mapaEmbedUrl = validMapsEmbedUrl(elements.businessMapUrl.value);
+  if (!mapaEmbedUrl) {
+    showMessage(
+      elements.businessContactMessage,
+      "Agrega el enlace de inserción de Google Maps (Compartir → Insertar un mapa).",
+      "danger"
+    );
+    return;
+  }
+
+  const payload = {
+    direccionNegocio: elements.businessAddress.value.trim(),
+    telefonoNegocio: elements.businessPhone.value.trim(),
+    telefonoWhatsapp: elements.businessWhatsapp.value.trim(),
+    mapaEmbedUrl
+  };
+
+  try {
+    const updatedBusiness = await api(
+      `/api/negocios/${encodeURIComponent(state.business.idNegocio)}`,
+      { method: "PUT", body: JSON.stringify(payload) }
+    );
+    state.business = { ...state.business, ...updatedBusiness };
+    sessionStorage.setItem("market-business", JSON.stringify(state.business));
+    showMessage(elements.businessContactMessage, "Datos del negocio guardados.", "success");
+    if (state.currentView === "details") {
+      const currentProduct = state.products.find(
+        (product) => String(product.idProducto) === history.state?.productId
+      );
+      if (currentProduct) {
+        currentProduct.negocio = { ...currentProduct.negocio, ...updatedBusiness };
+        openProductDetails(currentProduct, false);
+      }
+    }
+  } catch (error) {
+    showMessage(elements.businessContactMessage, error.message, "danger");
   }
 });
 

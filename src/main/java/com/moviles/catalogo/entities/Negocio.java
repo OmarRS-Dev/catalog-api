@@ -5,6 +5,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Column;
 
 @Entity
 @Table(name = "Negocios")
@@ -19,6 +20,11 @@ public class Negocio {
     private String direccionNegocio;
 
     private String telefonoNegocio;
+
+    private String telefonoWhatsapp;
+
+    @Column(length = 2048)
+    private String mapaEmbedUrl;
 
     private String fotoNegocio;
 
@@ -57,6 +63,22 @@ public class Negocio {
         this.telefonoNegocio = telefonoNegocio;
     }
 
+    public String getTelefonoWhatsapp() {
+        return telefonoWhatsapp;
+    }
+
+    public void setTelefonoWhatsapp(String telefonoWhatsapp) {
+        this.telefonoWhatsapp = telefonoWhatsapp;
+    }
+
+    public String getMapaEmbedUrl() {
+        return mapaEmbedUrl;
+    }
+
+    public void setMapaEmbedUrl(String mapaEmbedUrl) {
+        this.mapaEmbedUrl = mapaEmbedUrl;
+    }
+
     public String getFotoNegocio() {
         return fotoNegocio;
     }
@@ -73,4 +95,3 @@ public class Negocio {
         this.passwordNegocio = passwordNegocio;
     }
 }
-

@@ -3,23 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f7f2">
-  <title>EvorEZ | Encuentra algo bueno</title>
+  <meta name="theme-color" content="#800b11">
+  <title>EvorEZ | Marketplace</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="/images/evorez-icon.png">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="/css/app.css" rel="stylesheet">
 </head>
 <body>
   <nav class="navbar navbar-expand-lg sticky-top">
-    <div class="container">
-      <a class="navbar-brand fw-bold" href="/">
-        <span class="brand-mark">E</span> EvorEZ
+    <div class="container nav-layout">
+      <a class="navbar-brand fw-bold" href="/" aria-label="EvorEZ, inicio">
+        <img class="brand-logo" src="/images/evorez-logo.png" alt="EvorEZ">
       </a>
-      <div class="d-flex align-items-center gap-2 ms-auto">
-        <span class="small text-muted d-none d-sm-inline" id="business-name"></span>
-        <button class="btn btn-outline-dark btn-sm px-3" id="login-open" data-bs-toggle="modal" data-bs-target="#login-modal">
-          Iniciar sesión
+      <div class="nav-search">
+        <label class="visually-hidden" for="search">Buscar productos</label>
+        <input id="search" class="form-control" type="search" placeholder="Buscar productos">
+        <button id="search-button" class="btn btn-light" aria-label="Buscar">⌕</button>
+      </div>
+      <div class="nav-actions">
+        <span class="view-indicator" id="view-indicator">Tienda</span>
+        <span class="small text-muted d-none d-lg-inline" id="business-name"></span>
+        <button class="btn btn-link btn-sm nav-admin d-none" id="admin-open">Mi panel</button>
+        <button class="btn btn-outline-dark btn-sm nav-login" id="login-open" data-bs-toggle="modal" data-bs-target="#login-modal">
+          Ingresar
         </button>
-        <button class="btn btn-dark btn-sm px-3 d-none" id="admin-open">Mi panel</button>
         <button class="btn btn-outline-secondary btn-sm d-none" id="logout">Salir</button>
       </div>
     </div>
@@ -27,66 +34,107 @@
 
   <main>
     <section class="hero">
-      <div class="container py-5 py-lg-6">
+      <div class="container hero-inner">
         <div class="hero-copy">
-          <span class="eyebrow">LO LOCAL, MÁS CERCA</span>
-          <h1>Encuentra eso<br class="d-sm-none"> que te encanta.</h1>
-          <p>Descubre productos de negocios locales y apoya a quienes están cerca de ti.</p>
+          <span class="region-label">EVOREZ · REGIÓN DEL ÉVORA</span>
+          <h1>Lo mejor de aquí, <span>cerca de ti.</span></h1>
+          <p>Descubre los comercios locales de la región del Évora.</p>
         </div>
         <div class="search-panel">
-          <div class="row g-2 align-items-center">
-            <div class="col-12 col-md">
-              <label class="visually-hidden" for="search">Buscar productos</label>
-              <div class="search-input-wrap">
-                <span aria-hidden="true">⌕</span>
-                <input id="search" class="form-control" type="search" placeholder="¿Qué estás buscando?">
-              </div>
-            </div>
-            <div class="col-12 col-md-4">
-              <label class="visually-hidden" for="category-filter">Filtrar por categoría</label>
-              <select id="category-filter" class="form-select">
-                <option value="">Todas las categorías</option>
-              </select>
-            </div>
-            <div class="col-12 col-md-auto">
-              <button id="search-button" class="btn btn-primary w-100 px-md-4">Buscar</button>
-            </div>
-          </div>
+          <label class="visually-hidden" for="category-filter">Filtrar por categoría</label>
+          <select id="category-filter" class="form-select">
+            <option value="">Todas las categorías</option>
+          </select>
         </div>
-        <div id="catalog-message" class="alert alert-light border mt-4 d-none" role="status"></div>
       </div>
     </section>
 
-    <section class="container py-4 py-lg-5" id="catalog-section">
-      <div class="section-heading d-flex justify-content-between align-items-end mb-4">
-        <div>
-          <span class="eyebrow">CATÁLOGO</span>
-          <h2 class="h3 mb-0">Productos para descubrir</h2>
-        </div>
+    <section class="container catalog-section" id="catalog-section">
+      <div class="section-heading d-flex justify-content-between align-items-center">
+        <h2 class="h4 mb-0">Productos</h2>
         <span class="text-muted small" id="result-count"></span>
       </div>
+      <div id="catalog-message" class="alert d-none mt-3" role="status"></div>
       <div class="row g-3 g-lg-4" id="product-grid" aria-live="polite"></div>
     </section>
 
-    <section class="container py-4 d-none" id="admin-section">
-      <div class="admin-heading d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <section class="container product-detail-section d-none" id="product-detail-section" aria-live="polite">
+      <button class="btn btn-link detail-back" id="detail-back">← Volver a productos</button>
+      <div id="detail-message" class="alert d-none" role="status"></div>
+      <article class="detail-card" id="product-detail"></article>
+      <section class="detail-location d-none" id="detail-location">
+        <div class="detail-location-heading">
+          <div>
+            <span class="region-label">NEGOCIO LOCAL</span>
+            <h2>Ubicación del negocio</h2>
+          </div>
+          <a id="maps-directions" class="btn btn-directions d-none" target="_blank" rel="noopener noreferrer">
+            Cómo llegar
+          </a>
+        </div>
+        <div class="map-frame-wrap">
+          <iframe
+            id="business-map"
+            title="Ubicación del negocio"
+            loading="eager"
+            referrerpolicy="no-referrer-when-downgrade"
+            allowfullscreen
+          ></iframe>
+        </div>
+        <div id="map-unavailable" class="map-unavailable d-none">Este negocio aún no ha agregado su ubicación.</div>
+      </section>
+    </section>
+
+    <section class="container admin-section d-none" id="admin-section">
+      <div class="admin-topbar">
         <div>
-          <span class="eyebrow">ESPACIO DE NEGOCIO</span>
-          <h2 class="h3 mb-1">Administra tus productos</h2>
-          <p class="text-muted mb-0">Solo tú puedes editar los productos de tu negocio.</p>
+          <span class="admin-kicker">PANEL DEL NEGOCIO</span>
+          <h1 id="admin-title">Mi negocio</h1>
         </div>
         <button class="btn btn-primary" id="new-product" data-bs-toggle="modal" data-bs-target="#product-modal">
-          <span aria-hidden="true">＋</span> Agregar producto
+          + Agregar producto
         </button>
       </div>
       <div class="business-profile mb-4">
         <img id="business-logo" class="business-logo" alt="Logo de tu negocio">
         <div class="business-profile-copy">
           <strong id="business-profile-name"></strong>
-          <span class="small text-muted">Tu logo aparece junto a la información de tu negocio.</span>
+          <span class="small text-muted">Perfil del negocio</span>
         </div>
-        <label class="btn btn-outline-dark btn-sm mb-0" for="business-logo-file">Subir o cambiar logo</label>
+        <label class="btn btn-outline-dark btn-sm mb-0" for="business-logo-file">Cambiar logo</label>
         <input id="business-logo-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+      </div>
+      <form class="business-contact-form mb-4" id="business-contact-form">
+        <div class="business-contact-heading">
+          <div>
+            <h2>Ubicación y contacto</h2>
+            <p>Estos datos aparecerán en los detalles de tus productos.</p>
+          </div>
+          <button class="btn btn-outline-dark btn-sm" type="submit">Guardar datos</button>
+        </div>
+        <div id="business-contact-message" class="alert d-none" role="status"></div>
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label for="business-address" class="form-label">Dirección</label>
+            <input id="business-address" class="form-control" autocomplete="street-address">
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="business-map-url" class="form-label">Enlace de mapa incrustado de Google Maps</label>
+            <textarea id="business-map-url" class="form-control map-url-input" rows="3" required placeholder="Pega aquí el enlace o el iframe completo de Google Maps"></textarea>
+            <div class="form-text">Pega el iframe completo o el enlace de Google Maps. Lo convertimos automáticamente.</div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="business-phone" class="form-label">Teléfono para llamadas</label>
+            <input id="business-phone" class="form-control" type="tel" autocomplete="tel">
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="business-whatsapp" class="form-label">WhatsApp (con clave de país)</label>
+            <input id="business-whatsapp" class="form-control" type="tel" placeholder="526121234567">
+          </div>
+        </div>
+      </form>
+      <div class="admin-list-heading">
+        <h2>Mis productos</h2>
       </div>
       <div id="admin-message" class="alert d-none" role="status"></div>
       <div class="row g-3" id="admin-grid"></div>
@@ -96,7 +144,7 @@
   <footer class="site-footer mt-5">
     <div class="container py-4 d-flex flex-wrap justify-content-between gap-2">
       <span class="fw-semibold"><span class="brand-mark small-mark">E</span> EvorEZ</span>
-      <span class="small text-muted">Un espacio para los negocios locales.</span>
+      <span class="small text-muted">Marketplace local</span>
     </div>
   </footer>
 
@@ -133,8 +181,17 @@
               <input id="register-address" class="form-control">
             </div>
             <div class="mb-3">
-              <label for="register-phone" class="form-label">Teléfono</label>
+              <label for="register-phone" class="form-label">Teléfono para llamadas (opcional)</label>
               <input id="register-phone" class="form-control" type="tel">
+            </div>
+            <div class="mb-3">
+              <label for="register-whatsapp" class="form-label">WhatsApp (opcional, con clave de país)</label>
+              <input id="register-whatsapp" class="form-control" type="tel" placeholder="526121234567">
+            </div>
+            <div class="mb-3">
+              <label for="register-map-url" class="form-label">Enlace de mapa incrustado de Google Maps</label>
+              <textarea id="register-map-url" class="form-control map-url-input" rows="3" required placeholder="Pega aquí el enlace o el iframe completo de Google Maps"></textarea>
+              <div class="form-text">Google Maps → Compartir → Insertar un mapa. Puedes pegar el iframe completo.</div>
             </div>
             <div class="mb-3">
               <label for="register-logo" class="form-label">Logo del negocio</label>

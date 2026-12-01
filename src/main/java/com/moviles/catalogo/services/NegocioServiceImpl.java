@@ -37,6 +37,8 @@ public class NegocioServiceImpl implements NegocioService{
         negocio.setNombreNegocio(dto.nombreNegocio());
         negocio.setDireccionNegocio(dto.direccionNegocio());
         negocio.setTelefonoNegocio(dto.telefonoNegocio());
+        negocio.setTelefonoWhatsapp(dto.telefonoWhatsapp());
+        negocio.setMapaEmbedUrl(dto.mapaEmbedUrl());
         negocio.setFotoNegocio(dto.fotoNegocio());
         negocio.setPasswordNegocio(passwordEncoder.encode(dto.passwordNegocio()));
         return negocioRepository.save(negocio);
@@ -66,6 +68,12 @@ public class NegocioServiceImpl implements NegocioService{
                 }
                 if (dto.telefonoNegocio() != null) {
                     existing.setTelefonoNegocio(dto.telefonoNegocio());
+                }
+                if (dto.telefonoWhatsapp() != null) {
+                    existing.setTelefonoWhatsapp(dto.telefonoWhatsapp());
+                }
+                if (dto.mapaEmbedUrl() != null && !dto.mapaEmbedUrl().isBlank()) {
+                    existing.setMapaEmbedUrl(dto.mapaEmbedUrl());
                 }
                 if (dto.passwordNegocio() != null && !dto.passwordNegocio().isBlank()) {
                     existing.setPasswordNegocio(passwordEncoder.encode(dto.passwordNegocio()));
