@@ -131,25 +131,52 @@ a { color: var(--wine); }
 .nav-login { border-color: rgb(128 11 17 / 35%); color: var(--wine); font-weight: 600; }
 .nav-login:hover { background: #fff; color: var(--red); }
 
-/* Banner de bienvenida: pon tu imagen en /images/banner.jpg */
-.hero { padding-top: 20px; }
+/* Banner de bienvenida: pon tu imagen en /images/banner.png */
+.hero {
+  padding-top: 20px;
+  padding-bottom: 4px;
+}
 
 .hero-banner {
   display: flex;
-  min-height: 170px;
+  position: relative;
+  min-height: 220px;
   align-items: center;
-  aspect-ratio: 22 / 5;
-  padding: clamp(20px, 4vw, 56px);
+  aspect-ratio: 16 / 6;
+  padding: clamp(18px, 4vw, 44px);
   overflow: hidden;
-  border-radius: 12px;
+  border: 8px solid #fff;
+  border-radius: 18px;
   color: #fff;
+  box-shadow:
+    0 18px 45px rgb(75 32 34 / 14%),
+    0 3px 12px rgb(75 32 34 / 10%);
   background:
-    linear-gradient(90deg, rgb(38 3 6 / 72%) 0%, rgb(38 3 6 / 0%) 70%),
-    url("/images/banner.jpg") center / cover no-repeat,
+    linear-gradient(90deg, rgb(38 3 6 / 58%) 0%, rgb(38 3 6 / 16%) 58%, rgb(38 3 6 / 3%) 76%),
+    url("/images/banner.png") center / cover no-repeat,
     linear-gradient(120deg, var(--wine-dark), var(--wine) 60%, #a8171d);
 }
 
-.hero-copy { max-width: 520px; }
+.hero-banner::after {
+  position: absolute;
+  inset: 7px;
+  border: 1px solid rgb(255 255 255 / 42%);
+  border-radius: 10px;
+  content: "";
+  pointer-events: none;
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 520px;
+  padding: clamp(16px, 2.5vw, 24px);
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 12px;
+  background: rgb(65 8 12 / 44%);
+  box-shadow: 0 10px 30px rgb(38 3 6 / 12%);
+  backdrop-filter: blur(3px);
+}
 
 .hero h1 {
   margin: 0 0 6px;
@@ -448,7 +475,27 @@ a { color: var(--wine); }
 
 @media (max-width: 575.98px) {
   .hero { padding-top: 12px; }
-  .hero-banner { min-height: 150px; }
+  .hero-banner {
+    min-height: 210px;
+    align-items: flex-end;
+    aspect-ratio: 4 / 3;
+    padding: 14px;
+    border-width: 5px;
+    border-radius: 14px;
+    background:
+      linear-gradient(180deg, rgb(38 3 6 / 4%) 20%, rgb(38 3 6 / 72%) 100%),
+      url("/images/banner.png") 58% center / cover no-repeat,
+      linear-gradient(120deg, var(--wine-dark), var(--wine) 60%, #a8171d);
+  }
+  .hero-banner::after {
+    inset: 5px;
+    border-radius: 7px;
+  }
+  .hero-copy {
+    width: 100%;
+    max-width: none;
+    padding: 12px 14px;
+  }
   .sort-box { width: 48%; }
   .product-content { padding: 11px; }
   .product-price { font-size: 1.1rem; }
