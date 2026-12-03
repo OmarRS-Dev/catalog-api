@@ -17,6 +17,7 @@ const elements = {
   adminGrid: document.querySelector("#admin-grid"),
   reviewGrid: document.querySelector("#review-grid"),
   search: document.querySelector("#search"),
+  clearSearch: document.querySelector("#clear-search"),
   categoryChips: document.querySelector("#category-chips"),
   sort: document.querySelector("#sort"),
   pagination: document.querySelector("#pagination"),
@@ -537,7 +538,7 @@ function renderCatalog() {
     "price-desc": (a, b) => Number(b.precioProducto) - Number(a.precioProducto),
     name: (a, b) => (a.nombreProducto || "").localeCompare(b.nombreProducto || "", "es")
   };
-  if (sorters[state.sort]) filtered.sort(sorters[state.sort]);
+  filtered.sort(sorters[state.sort] || ((a, b) => Number(b.idProducto) - Number(a.idProducto)));
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
   state.page = Math.min(state.page, totalPages);
@@ -556,6 +557,10 @@ function renderCatalog() {
   } else {
     hideMessage(elements.catalogMessage);
   }
+}
+
+function updateClearSearchButton() {
+  elements.clearSearch.classList.toggle("d-none", elements.search.value.length === 0);
 }
 
 function populateCategorySelect(select, includeAllOption) {
@@ -941,11 +946,20 @@ function logout() {
 
 let searchTimer;
 elements.search.addEventListener("input", () => {
+  updateClearSearchButton();
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
     state.page = 1;
     renderCatalog();
   }, 200);
+});
+elements.clearSearch.addEventListener("click", () => {
+  clearTimeout(searchTimer);
+  elements.search.value = "";
+  state.page = 1;
+  updateClearSearchButton();
+  renderCatalog();
+  elements.search.focus();
 });
 elements.sort.addEventListener("change", () => {
   state.sort = elements.sort.value;

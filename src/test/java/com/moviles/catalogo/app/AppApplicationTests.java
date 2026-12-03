@@ -45,6 +45,11 @@ class AppApplicationTests {
 		mockMvc.perform(get("/index.html"))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("Buscar productos")))
+			.andExpect(content().string(containsString("clear-search")))
+			.andExpect(content().string(containsString(">Usuario</label>")))
+			.andExpect(content().string(org.hamcrest.Matchers.not(
+				containsString("Negocio o usuario administrador")
+			)))
 			.andExpect(content().string(containsString("product-detail-section")))
 			.andExpect(content().string(containsString("Mi panel")))
 			.andExpect(content().string(containsString("/images/evorez-logo.png")))
@@ -253,5 +258,28 @@ class AppApplicationTests {
 		mockMvc.perform(get("/api/productos/buscar").param("query", "Producto publicado de prueba"))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("Producto publicado de prueba")));
+	}
+
+	@Test
+	void publicCatalogReturnsNewestProductsFirst() throws Exception {
+		Negocio verified = new Negocio();
+		verified.setNombreNegocio("Orden reciente pruebas");
+		verified.setEstadoVerificacion(EstadoVerificacion.VERIFICADO);
+		verified = negocioRepository.save(verified);
+
+		Producto older = new Producto();
+		older.setNombreProducto("Producto más antiguo de orden");
+		older.setNegocio(verified);
+		productoRepository.save(older);
+
+		Producto newer = new Producto();
+		newer.setNombreProducto("Producto más reciente de orden");
+		newer.setNegocio(verified);
+		productoRepository.save(newer);
+
+		mockMvc.perform(get("/api/productos"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[0].nombreProducto").value("Producto más reciente de orden"))
+			.andExpect(jsonPath("$[1].nombreProducto").value("Producto más antiguo de orden"));
 	}
 }
