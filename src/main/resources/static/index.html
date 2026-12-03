@@ -54,14 +54,25 @@
           <h2 id="catalog-title">Todos los productos</h2>
           <span class="text-muted small" id="result-count"></span>
         </div>
-        <div class="sort-box">
-          <label class="visually-hidden" for="sort">Ordenar por</label>
-          <select id="sort" class="form-select form-select-sm">
-            <option value="">Orden predeterminado</option>
-            <option value="price-asc">Precio: menor a mayor</option>
-            <option value="price-desc">Precio: mayor a menor</option>
-            <option value="name">Nombre: A–Z</option>
-          </select>
+        <div class="catalog-controls">
+          <div class="sort-box">
+            <label class="visually-hidden" for="sort">Ordenar por</label>
+            <select id="sort" class="form-select form-select-sm">
+              <option value="">Orden predeterminado</option>
+              <option value="price-asc">Precio: menor a mayor</option>
+              <option value="price-desc">Precio: mayor a menor</option>
+              <option value="name">Nombre: A–Z</option>
+            </select>
+          </div>
+          <div class="community-box">
+            <label class="visually-hidden" for="community-filter">Filtrar por comunidad</label>
+            <select id="community-filter" class="form-select form-select-sm">
+              <option value="">Todas las comunidades</option>
+              <option value="GUAMUCHIL">Guamúchil</option>
+              <option value="ANGOSTURA">Angostura</option>
+              <option value="MOCORITO">Mocorito</option>
+            </select>
+          </div>
         </div>
       </div>
       <div id="catalog-message" class="alert d-none" role="status"></div>
@@ -124,6 +135,15 @@
           <div class="col-12 col-md-6">
             <label for="business-address" class="form-label">Dirección</label>
             <input id="business-address" class="form-control" autocomplete="street-address">
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="business-community" class="form-label">Comunidad</label>
+            <select id="business-community" class="form-select" required>
+              <option value="">Selecciona una comunidad</option>
+              <option value="GUAMUCHIL">Guamúchil</option>
+              <option value="ANGOSTURA">Angostura</option>
+              <option value="MOCORITO">Mocorito</option>
+            </select>
           </div>
           <div class="col-12 col-md-6">
             <label for="business-map-url" class="form-label">Enlace de mapa incrustado de Google Maps</label>
@@ -219,6 +239,15 @@
             <div class="mb-3">
               <label for="register-address" class="form-label">Dirección</label>
               <input id="register-address" class="form-control">
+            </div>
+            <div class="mb-3">
+              <label for="register-community" class="form-label">Comunidad</label>
+              <select id="register-community" class="form-select" required>
+                <option value="">Selecciona una comunidad</option>
+                <option value="GUAMUCHIL">Guamúchil</option>
+                <option value="ANGOSTURA">Angostura</option>
+                <option value="MOCORITO">Mocorito</option>
+              </select>
             </div>
             <div class="mb-3">
               <label for="register-phone" class="form-label">Teléfono para llamadas (opcional)</label>

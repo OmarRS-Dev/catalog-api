@@ -139,6 +139,7 @@ public class ProductoController {
                 negocio.getIdNegocio(),
                 negocio.getNombreNegocio(),
                 negocio.getDireccionNegocio(),
+                negocio.getComunidad(),
                 negocio.getTelefonoNegocio(),
                 negocio.getTelefonoWhatsapp(),
                 negocio.getMapaEmbedUrl(),

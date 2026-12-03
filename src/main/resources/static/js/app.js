@@ -7,6 +7,7 @@ const state = {
   adminVisible: false,
   category: "",
   sort: "",
+  community: "",
   page: 1,
   pageSize: 12
 };
@@ -20,6 +21,7 @@ const elements = {
   clearSearch: document.querySelector("#clear-search"),
   categoryChips: document.querySelector("#category-chips"),
   sort: document.querySelector("#sort"),
+  communityFilter: document.querySelector("#community-filter"),
   pagination: document.querySelector("#pagination"),
   catalogTitle: document.querySelector("#catalog-title"),
   resultCount: document.querySelector("#result-count"),
@@ -53,11 +55,13 @@ const elements = {
   businessContactForm: document.querySelector("#business-contact-form"),
   businessContactMessage: document.querySelector("#business-contact-message"),
   businessAddress: document.querySelector("#business-address"),
+  businessCommunity: document.querySelector("#business-community"),
   businessMapUrl: document.querySelector("#business-map-url"),
   businessPhone: document.querySelector("#business-phone"),
   businessWhatsapp: document.querySelector("#business-whatsapp"),
   registerPhone: document.querySelector("#register-phone"),
   registerWhatsapp: document.querySelector("#register-whatsapp"),
+  registerCommunity: document.querySelector("#register-community"),
   registerMapUrl: document.querySelector("#register-map-url"),
   hero: document.querySelector(".hero"),
   catalogSection: document.querySelector("#catalog-section"),
@@ -79,6 +83,14 @@ elements.brandLogo.addEventListener("error", () => {
 function showMessage(element, message, type = "info") {
   element.textContent = message;
   element.className = `alert alert-${type}`;
+}
+
+function communityLabel(community) {
+  return {
+    GUAMUCHIL: "Guamúchil",
+    ANGOSTURA: "Angostura",
+    MOCORITO: "Mocorito"
+  }[community] || "";
 }
 
 function hideMessage(element) {
@@ -392,6 +404,14 @@ function openProductDetails(product, addHistoryEntry = true) {
   sellerIdentity.append(sellerName);
   sellerCard.append(sellerHeader, sellerIdentity);
 
+  const community = communityLabel(business?.comunidad);
+  if (community) {
+    const communityDetail = document.createElement("p");
+    communityDetail.className = "seller-detail";
+    communityDetail.textContent = `Comunidad: ${community}`;
+    sellerCard.append(communityDetail);
+  }
+
   if (business?.direccionNegocio) {
     const address = document.createElement("p");
     address.className = "seller-detail";
@@ -530,7 +550,8 @@ function renderCatalog() {
     const text = `${product.nombreProducto || ""} ${product.descripcionProducto || ""} ${product.negocio?.nombreNegocio || ""}`.toLocaleLowerCase();
     const matchesText = !query || text.includes(query);
     const matchesCategory = !state.category || String(product.categoria?.idCategoria) === state.category;
-    return matchesText && matchesCategory;
+    const matchesCommunity = !state.community || product.negocio?.comunidad === state.community;
+    return matchesText && matchesCategory && matchesCommunity;
   });
 
   const sorters = {
@@ -607,6 +628,7 @@ function updateAuthControls() {
       elements.businessLogo.removeAttribute("src");
     }
     elements.businessAddress.value = state.business.direccionNegocio || "";
+    elements.businessCommunity.value = state.business.comunidad || "";
     elements.businessMapUrl.value = state.business.mapaEmbedUrl || "";
     elements.businessPhone.value = state.business.telefonoNegocio || "";
     elements.businessWhatsapp.value = state.business.telefonoWhatsapp || "";
@@ -760,7 +782,12 @@ async function loadBusinessReviews() {
 
       const details = document.createElement("div");
       details.className = "review-details";
-      [business.direccionNegocio, business.telefonoNegocio, business.telefonoWhatsapp]
+      [
+        communityLabel(business.comunidad),
+        business.direccionNegocio,
+        business.telefonoNegocio,
+        business.telefonoWhatsapp
+      ]
         .filter(Boolean)
         .forEach((value) => {
           const detail = document.createElement("p");
@@ -966,6 +993,11 @@ elements.sort.addEventListener("change", () => {
   state.page = 1;
   renderCatalog();
 });
+elements.communityFilter.addEventListener("change", () => {
+  state.community = elements.communityFilter.value;
+  state.page = 1;
+  renderCatalog();
+});
 document.querySelector("#search-button").addEventListener("click", () => {
   state.page = 1;
   renderCatalog();
@@ -1037,6 +1069,7 @@ elements.registerForm.addEventListener("submit", async (event) => {
   const business = {
     nombreNegocio: document.querySelector("#register-name").value.trim(),
     direccionNegocio: document.querySelector("#register-address").value.trim(),
+    comunidad: elements.registerCommunity.value,
     telefonoNegocio: elements.registerPhone.value.trim(),
     telefonoWhatsapp: elements.registerWhatsapp.value.trim(),
     mapaEmbedUrl: validMapsEmbedUrl(elements.registerMapUrl.value),
@@ -1083,6 +1116,7 @@ elements.businessContactForm.addEventListener("submit", async (event) => {
 
   const payload = {
     direccionNegocio: elements.businessAddress.value.trim(),
+    comunidad: elements.businessCommunity.value,
     telefonoNegocio: elements.businessPhone.value.trim(),
     telefonoWhatsapp: elements.businessWhatsapp.value.trim(),
     mapaEmbedUrl

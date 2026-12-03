@@ -235,8 +235,10 @@ a { color: var(--wine); }
 
 .section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .section-heading h2 { margin: 0; font-size: 1.3rem; font-weight: 700; letter-spacing: -.015em; }
-.sort-box { width: min(220px, 50%); }
-.sort-box .form-select { min-height: 38px; border-color: var(--line); }
+.catalog-controls { display: flex; gap: 8px; }
+.sort-box,
+.community-box { width: min(220px, 50%); }
+.catalog-controls .form-select { min-height: 38px; border-color: var(--line); }
 
 .product-card {
   position: relative;
@@ -541,7 +543,10 @@ a { color: var(--wine); }
     max-width: none;
     padding: 12px 14px;
   }
-  .sort-box { width: 48%; }
+  .section-heading { flex-wrap: wrap; }
+  .catalog-controls { width: 100%; }
+  .sort-box,
+  .community-box { width: 50%; }
   .product-content { padding: 11px; }
   .product-price { font-size: 1.1rem; }
   .admin-topbar { flex-wrap: wrap; align-items: flex-start; padding: 15px; }

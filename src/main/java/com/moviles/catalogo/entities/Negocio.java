@@ -21,6 +21,10 @@ public class Negocio {
 
     private String direccionNegocio;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Comunidad comunidad;
+
     private String telefonoNegocio;
 
     private String telefonoWhatsapp;
@@ -71,6 +75,14 @@ public class Negocio {
 
     public void setDireccionNegocio(String direccionNegocio) {
         this.direccionNegocio = direccionNegocio;
+    }
+
+    public Comunidad getComunidad() {
+        return comunidad;
+    }
+
+    public void setComunidad(Comunidad comunidad) {
+        this.comunidad = comunidad;
     }
 
     public String getTelefonoNegocio() {

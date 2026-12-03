@@ -12,6 +12,7 @@ public class Producto {
 
     private String nombreProducto;
 
+    @Column(length = 1000)
     private String descripcionProducto;
 
     // Relación con Categoria

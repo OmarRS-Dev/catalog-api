@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.moviles.catalogo.entities.Comunidad;
 import com.moviles.catalogo.entities.EstadoVerificacion;
 import com.moviles.catalogo.entities.Negocio;
 import com.moviles.catalogo.entities.Producto;
@@ -123,12 +124,14 @@ class AppApplicationTests {
 				.content("""
 					{
 					  "nombreNegocio":"Macasa Guamuchil",
+					  "comunidad":"GUAMUCHIL",
 					  "passwordNegocio":"secreto123",
 					  "mapaEmbedUrl":"https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3602.222381592912!2d-108.08429!3d25.4642488!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x86bb87de765894bd%3A0x42290b47288e1f09!2sMateriales%20de%20Construcci%C3%B3n%20Macasa%20Guam%C3%BAchil!5e0!3m2!1ses-419!2smx!4v1795751824209!5m2!1ses-419!2smx"
 					}
 					"""))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("mapaEmbedUrl")))
+			.andExpect(jsonPath("$.comunidad").value("GUAMUCHIL"))
 			.andExpect(jsonPath("$.verificado").value(false));
 	}
 
@@ -139,11 +142,13 @@ class AppApplicationTests {
 				.content("""
 					{
 					  "nombreNegocio":"Pendiente pruebas",
+					  "comunidad":"MOCORITO",
 					  "passwordNegocio":"secreto123",
 					  "mapaEmbedUrl":"https://www.google.com/maps/embed?pb=test"
 					}
 					"""))
 			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.comunidad").value("MOCORITO"))
 			.andExpect(jsonPath("$.verificado").value(false));
 
 		mockMvc.perform(post("/api/negocios/login")
@@ -182,6 +187,7 @@ class AppApplicationTests {
 				.content("""
 					{
 					  "nombreNegocio":"Aprobación pruebas",
+					  "comunidad":"ANGOSTURA",
 					  "passwordNegocio":"secreto123",
 					  "mapaEmbedUrl":"https://www.google.com/maps/embed?pb=test"
 					}
@@ -225,6 +231,7 @@ class AppApplicationTests {
 	void publicCatalogHidesProductsFromUnverifiedBusinesses() throws Exception {
 		Negocio pending = new Negocio();
 		pending.setNombreNegocio("Negocio oculto de prueba");
+		pending.setComunidad(Comunidad.GUAMUCHIL);
 		pending.setEstadoVerificacion(EstadoVerificacion.PENDIENTE);
 		pending = negocioRepository.save(pending);
 		Producto pendingProduct = new Producto();
@@ -234,6 +241,7 @@ class AppApplicationTests {
 
 		Negocio verified = new Negocio();
 		verified.setNombreNegocio("Negocio visible de prueba");
+		verified.setComunidad(Comunidad.ANGOSTURA);
 		verified.setEstadoVerificacion(EstadoVerificacion.VERIFICADO);
 		verified = negocioRepository.save(verified);
 		Producto verifiedProduct = new Producto();
@@ -264,6 +272,7 @@ class AppApplicationTests {
 	void publicCatalogReturnsNewestProductsFirst() throws Exception {
 		Negocio verified = new Negocio();
 		verified.setNombreNegocio("Orden reciente pruebas");
+		verified.setComunidad(Comunidad.MOCORITO);
 		verified.setEstadoVerificacion(EstadoVerificacion.VERIFICADO);
 		verified = negocioRepository.save(verified);
 

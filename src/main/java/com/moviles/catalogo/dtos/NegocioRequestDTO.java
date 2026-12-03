@@ -1,12 +1,15 @@
 package com.moviles.catalogo.dtos;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import com.moviles.catalogo.entities.Comunidad;
 
 public record NegocioRequestDTO(
     @NotBlank @Size(max = 100) String nombreNegocio,
     String direccionNegocio,
+    @NotNull Comunidad comunidad,
     @Size(max = 25)
     @Pattern(regexp = "(?i)^$|^\\+?[0-9\\s().-]{6,25}$", message = "Ingresa un teléfono válido")
     String telefonoNegocio,

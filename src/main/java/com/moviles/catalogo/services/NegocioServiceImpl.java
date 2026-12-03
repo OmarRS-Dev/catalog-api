@@ -37,6 +37,7 @@ public class NegocioServiceImpl implements NegocioService{
         Negocio negocio = new Negocio();
         negocio.setNombreNegocio(dto.nombreNegocio());
         negocio.setDireccionNegocio(dto.direccionNegocio());
+        negocio.setComunidad(dto.comunidad());
         negocio.setTelefonoNegocio(dto.telefonoNegocio());
         negocio.setTelefonoWhatsapp(dto.telefonoWhatsapp());
         negocio.setMapaEmbedUrl(dto.mapaEmbedUrl());
@@ -63,6 +64,9 @@ public class NegocioServiceImpl implements NegocioService{
                 }
                 if (dto.direccionNegocio() != null) {
                     existing.setDireccionNegocio(dto.direccionNegocio());
+                }
+                if (dto.comunidad() != null) {
+                    existing.setComunidad(dto.comunidad());
                 }
                 if (dto.fotoNegocio() != null) {
                     existing.setFotoNegocio(dto.fotoNegocio());
